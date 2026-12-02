@@ -1,4 +1,5 @@
 import { getJobs } from "../../../lib/supabase.js";
+import { publicJob } from "../../../lib/public-job.js";
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
@@ -6,7 +7,9 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { category, city, status = "open", page = 1, limit = 20 } = req.query;
+    const { category, city, page = 1 } = req.query;
+    const status = "open"; // the public board never lists other people's finished/cancelled jobs
+    const limit = Math.min(parseInt(req.query.limit) || 20, 50);
 
     const result = await getJobs({
       category: category || null,
@@ -16,8 +19,12 @@ export default async function handler(req, res) {
       limit: parseInt(limit),
     });
 
+    // Public endpoint: the board shows the job, never who posted it. Contact
+    // details only go to the pro whose bid is accepted (jobs/[id] + bids).
+    const jobs = (result.jobs || []).map(publicJob);
+
     return res.status(200).json({
-      jobs: result.jobs,
+      jobs,
       total: result.total,
       page: parseInt(page),
       limit: parseInt(limit),

@@ -1,4 +1,5 @@
 import { getJobById, getBidsByJob } from "../../../lib/supabase.js";
+import { publicJob } from "../../../lib/public-job.js";
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
@@ -30,7 +31,7 @@ export default async function handler(req, res) {
       createdAt: b.created_at,
     }));
 
-    return res.status(200).json({ job, bids: maskedBids });
+    return res.status(200).json({ job: publicJob(job), bids: maskedBids });
   } catch (err) {
     console.error("[jobs/detail]", err);
     return res.status(500).json({ error: err.message });
