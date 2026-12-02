@@ -312,7 +312,7 @@ footer{border-top:1px solid var(--bdr);padding:24px 20px 90px;text-align:center;
     <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
   </button>
   <h4>Services</h4>
-  <a href="#" onclick="toggleMenu();openSheet();return false;">Book a service</a>
+  <a href="#" onclick="toggleMenu();ask();return false;">Book a service</a>
   <a href="/directory">Find a pro near you</a>
   <a href="/post-job">Post a job</a>
   <a href="/jobs">Browse jobs</a>
@@ -366,14 +366,14 @@ footer{border-top:1px solid var(--bdr);padding:24px 20px 90px;text-align:center;
     <div class="hint hide-talking"><span class="arrow">↓</span> Tap a service to start <span class="arrow">↓</span></div>
 
     <div class="tiles hide-talking">
-      <div class="tile" onclick="openSheet('electrical')"><div class="tile-ico">⚡</div><div class="tile-name">Electrical</div></div>
-      <div class="tile" onclick="openSheet('plumbing')"><div class="tile-ico">🔧</div><div class="tile-name">Plumbing</div></div>
-      <div class="tile" onclick="openSheet('cleaning')"><div class="tile-ico">🧹</div><div class="tile-name">Cleaning</div></div>
-      <div class="tile" onclick="openSheet('ac')"><div class="tile-ico">❄️</div><div class="tile-name">AC</div></div>
-      <div class="tile" onclick="openSheet('haircut')"><div class="tile-ico">💇</div><div class="tile-name">Salon</div></div>
-      <div class="tile" onclick="openSheet('massage')"><div class="tile-ico">💆</div><div class="tile-name">Massage</div></div>
-      <div class="tile" onclick="openSheet('eldercare')"><div class="tile-ico">👵</div><div class="tile-name">Elder&nbsp;Care</div></div>
-      <div class="tile" onclick="openSheet('pickup')"><div class="tile-ico">🚗</div><div class="tile-name">Airport</div></div>
+      <div class="tile" onclick="ask(\'electrical\')"><div class="tile-ico">⚡</div><div class="tile-name">Electrical</div></div>
+      <div class="tile" onclick="ask(\'plumbing\')"><div class="tile-ico">🔧</div><div class="tile-name">Plumbing</div></div>
+      <div class="tile" onclick="ask(\'cleaning\')"><div class="tile-ico">🧹</div><div class="tile-name">Cleaning</div></div>
+      <div class="tile" onclick="ask(\'ac\')"><div class="tile-ico">❄️</div><div class="tile-name">AC</div></div>
+      <div class="tile" onclick="ask(\'haircut\')"><div class="tile-ico">💇</div><div class="tile-name">Salon</div></div>
+      <div class="tile" onclick="ask(\'massage\')"><div class="tile-ico">💆</div><div class="tile-name">Massage</div></div>
+      <div class="tile" onclick="ask(\'eldercare\')"><div class="tile-ico">👵</div><div class="tile-name">Elder&nbsp;Care</div></div>
+      <div class="tile" onclick="ask(\'pickup\')"><div class="tile-ico">🚗</div><div class="tile-name">Airport</div></div>
     </div>
 
     <div class="trust hide-talking">
@@ -409,7 +409,7 @@ footer{border-top:1px solid var(--bdr);padding:24px 20px 90px;text-align:center;
     <div class="sec-title">Booked in under a minute</div>
   </div>
   <div class="how-grid">
-    <div class="how-card"><div class="how-num">1</div><div class="how-t">Pick service</div><div class="how-d">Tap a tile or search what you need.</div></div>
+    <div class="how-card"><div class="how-num">1</div><div class="how-t">Pick service</div><div class="how-d">Tap a service, or just tell us — type or talk.</div></div>
     <div class="how-card"><div class="how-num">2</div><div class="how-t">See the price</div><div class="how-d">Upfront, fair pricing — no surprises.</div></div>
     <div class="how-card"><div class="how-num">3</div><div class="how-t">Book now, pay after</div><div class="how-d">Nothing up front. Pay the pro when the job is done — cash or UPI.</div></div>
     <div class="how-card"><div class="how-num">4</div><div class="how-t">Pro arrives</div><div class="how-d">Track in real time. Rate after.</div></div>
@@ -451,7 +451,7 @@ footer{border-top:1px solid var(--bdr);padding:24px 20px 90px;text-align:center;
 </footer>
 
 <!-- STICKY CTA -->
-<button class="sticky-cta" id="stickyCta" onclick="openSheet()">
+<button class="sticky-cta" id="stickyCta" onclick="ask()">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
   Book a service
 </button>
@@ -1050,17 +1050,26 @@ heroMic.addEventListener('click',()=>{voiceMode?endVoice('Press the mic to talk 
  * Once she has been greeted this listener has no further job and removes
  * itself, so the rest of the page behaves normally.
  */
-function startOnFirstPress(e){
-  if(greeted||voiceMode)return done();
-  if(e.target.closest('a,button,input,textarea,select,label,[onclick],.tile,.menu,.sheet,.search'))return;
-  done();
-  startVoice();
-}
-function done(){document.removeEventListener('pointerdown',startOnFirstPress,true);}
-document.addEventListener('pointerdown',startOnFirstPress,true);
+// She only talks when somebody presses the mic. Starting on the first touch
+// anywhere surprised people (and spoke out loud in quiet rooms), so it is gone.
 
-// Pressing the box itself does the same, rather than only opening a keyboard.
-srcBox.addEventListener('pointerdown',()=>{if(!greeted&&!voiceMode)startVoice();});
+/*
+ * Every way into a booking on this page — the service tiles, the search
+ * suggestions, "Book a service" — lands in the concierge, so there is one
+ * price (the server's), no login, and Malayalam/Hindi everywhere. The old
+ * booking sheet is no longer opened from here.
+ */
+const ASK={electrical:'I need an electrician',plumbing:'I need a plumber',cleaning:'I need a deep cleaning of my home',ac:'I need my AC serviced',
+  carpentry:'I need a carpenter',renovation:'I want some renovation work done',pickup:'I need an airport transfer',caretaking:'I need someone to look after my property',
+  haircut:'I want a haircut at home',barber:'I need a barber at home',nails:'I want a manicure and pedicure at home',makeup:'I need a makeup artist',
+  facial:'I want a facial at home',waxing:'I want waxing at home',mehendi:'I need a mehendi artist',massage:'I want a massage at home',
+  physio:'I need a physiotherapist at home',trainer:'I need a personal trainer',yoga:'I need a yoga teacher',eldercare:'I need someone to care for an elderly parent',
+  babysit:'I need a babysitter',pet_grooming:'I need my pet groomed',pet_walking:'I need someone to walk my dog'};
+function ask(svc){
+  window.scrollTo({top:0,behavior:'smooth'});
+  srcResults.classList.remove('on');
+  chatSend(ASK[svc]||'I want to book a service');
+}
 
 /* ── The conversation ───────────────────────────────────────────────────── */
 function chatSend(text){
@@ -1457,7 +1466,7 @@ srcBox.addEventListener('input',e=>{
   ask.innerHTML='<div class="sr-ico">💬</div><div class="sr-name"></div><div class="sr-price">Ask</div>';
   ask.querySelector('.sr-name').textContent='Tell us: "'+e.target.value.trim()+'"';
   ask.onclick=()=>chatSend(srcBox.value);
-  srcResults.innerHTML=matches.map(id=>`<div class="sr-item" onclick="srcBox.blur();openSheet('${id}')"><div class="sr-ico">${emoji[id]||'🔧'}</div><div class="sr-name">${SVC_LABELS[id]}</div><div class="sr-price">From ₹${BASES[id]}</div></div>`).join('');
+  srcResults.innerHTML=matches.map(id=>`<div class="sr-item" onclick="srcBox.blur();ask('${id}')"><div class="sr-ico">${emoji[id]||'🔧'}</div><div class="sr-name">${SVC_LABELS[id]}</div><div class="sr-price">From ₹${BASES[id]}</div></div>`).join('');
   srcResults.prepend(ask);
   srcResults.classList.add('on');
 });
