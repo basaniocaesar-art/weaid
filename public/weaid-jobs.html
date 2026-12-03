@@ -257,6 +257,7 @@ async function openJob(id){
     const d=await r.json();
     currentJob=d.job;
     const j=d.job;
+    const mine=!!myJobs()[j.id];
     const budget=j.budget_min&&j.budget_max?'₹'+j.budget_min.toLocaleString('en-IN')+'–'+j.budget_max.toLocaleString('en-IN'):j.fixed_price?'₹'+j.fixed_price.toLocaleString('en-IN'):'Open';
     const when={today:'Today',this_week:'This Week',next_week:'Next Week',flexible:'Flexible'}[j.when_needed]||j.when_needed;
     const hasFixed=(j.pricing_mode==='fixed'||j.pricing_mode==='both')&&j.fixed_price;
@@ -267,8 +268,10 @@ async function openJob(id){
       ${j.description?`<div class="mj-desc">${esc(j.description)}</div>`:''}
       ${j.skills?.length?`<div class="mj-skills">${j.skills.map(s=>`<span class="mj-skill">${esc(s)}</span>`).join('')}</div>`:''}
       <div class="bids-head">Bids (${d.bids.length})</div>
-      ${d.bids.length?d.bids.map(b=>`<div class="bid-item"><div><div class="bid-name">${esc(b.providerName)}</div>${b.message?`<div class="bid-msg">${esc(b.message)}</div>`:''}</div><div class="bid-amt">₹${b.amount.toLocaleString('en-IN')}</div></div>`).join(''):'<div style="padding:12px;color:var(--t2);font-size:0.85rem;">No bids yet — be the first!</div>'}
-      <div class="bid-form">
+      ${mine?`<div style="padding:4px 0 8px;font-size:0.82rem;color:var(--t2);">This is your job. Pick the bid you want — we'll show you their number.</div>`:''}
+      ${d.bids.length?d.bids.map(b=>`<div class="bid-item"><div><div class="bid-name">${esc(b.providerName)}</div>${b.message?`<div class="bid-msg">${esc(b.message)}</div>`:''}</div><div style="text-align:right"><div class="bid-amt">₹${b.amount.toLocaleString('en-IN')}</div>${mine&&j.status==='open'&&b.status==='pending'?`<button class="bid-btn primary" style="margin-top:6px;padding:6px 12px;" onclick="acceptBid('${b.id}')">Accept</button>`:''}</div></div>`).join(''):`<div style="padding:12px;color:var(--t2);font-size:0.85rem;">${mine?'No bids yet. We will tell nearby pros about it.':'No bids yet — be the first!'}</div>`}
+      <div id="acceptOut"></div>
+      ${mine?'':`<div class="bid-form">
         <h4>Submit your bid</h4>
         <div class="bid-row"><div class="bid-fld"><input type="text" id="bidName" placeholder="Your name"></div><div class="bid-fld"><input type="tel" id="bidPhone" placeholder="Phone"></div></div>
         <div class="bid-fld"><input type="number" id="bidAmt" placeholder="Your price (₹)"></div>
@@ -277,8 +280,24 @@ async function openJob(id){
           <button class="bid-btn primary" onclick="submitBid(false)">Submit bid</button>
           ${hasFixed?`<button class="bid-btn fixed" onclick="submitBid(true)">Accept ₹${j.fixed_price.toLocaleString('en-IN')}</button>`:''}
         </div>
-      </div>`;
+      </div>`}`;
   }catch(e){document.getElementById('modalBody').innerHTML='<div class="empty"><div class="empty-ico">⚠️</div><div class="empty-t">Failed to load job</div></div>';}
+}
+
+/* Jobs this browser posted: id → manage key (from /post-job, or the link it gave). */
+function myJobs(){try{return JSON.parse(localStorage.getItem('weaid_myjobs')||'{}');}catch(e){return {};}}
+async function acceptBid(bidId){
+  if(!confirm('Accept this bid? The other bids will be turned down.'))return;
+  const out=document.getElementById('acceptOut');
+  try{
+    const r=await fetch('/api/jobs/accept-bid',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:currentJob.id,bidId,token:myJobs()[currentJob.id]})});
+    const d=await r.json();
+    if(!r.ok)return toast(d.error||'Could not accept');
+    const b=d.acceptedBid,ph=String(b.providerPhone||'').replace(/[^0-9]/g,'').slice(-10);
+    out.innerHTML=`<div class="mj-budget-card" style="display:block;margin-top:12px;"><b>✓ You accepted ${esc(b.providerName)} for ₹${Number(b.amount).toLocaleString('en-IN')}</b><div style="margin-top:8px;">Get in touch to fix a time:</div><div class="bid-btns" style="margin-top:8px;">${ph?`<a class="bid-btn primary" href="tel:+91${ph}">📞 Call</a><a class="bid-btn fixed" href="https://wa.me/91${ph}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div></div>`;
+    document.querySelectorAll('#modalBody .bid-item button').forEach(x=>x.remove());
+    loadJobs();
+  }catch(e){toast('Connection error');}
 }
 
 function closeModal(){
@@ -310,6 +329,10 @@ function esc(s){const d=document.createElement('div');d.textContent=s||'';return
 function cap(s){return s?s.charAt(0).toUpperCase()+s.slice(1):'';}
 
 loadJobs();
+// The private link from /post-job: remember the key in this browser and open the job.
+(function(){const q=new URLSearchParams(location.search),id=q.get('job'),k=q.get('k');
+  if(id&&k){try{const m=myJobs();m[id]=k;localStorage.setItem('weaid_myjobs',JSON.stringify(m));}catch(e){}}
+  if(id)openJob(id);})();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 

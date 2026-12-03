@@ -320,7 +320,8 @@ textarea{resize:vertical;min-height:100px;}
     <div class="check">✓</div>
     <h3>Job Posted Successfully!</h3>
     <p>Your job is now live. Matching providers will be notified and can start bidding.</p>
-    <a href="/jobs" class="btn-link">View Jobs Board</a>
+    <a href="/jobs" class="btn-link" id="manageLink">See your job and its bids</a>
+    <p style="margin-top:12px;font-size:0.85rem;">Bids come in on that page, and you pick the one you want there. Keep the link — only you can accept a bid with it.</p>
   </div>
 </div>
 
@@ -395,6 +396,10 @@ async function postJob() {
     });
     const d = await r.json();
     if (!r.ok) { showError(d.error || 'Failed to post job'); btn.disabled = false; btn.textContent = 'Post Job'; return; }
+    if (d.jobId && d.manageToken) {
+      try { const m = JSON.parse(localStorage.getItem('weaid_myjobs') || '{}'); m[d.jobId] = d.manageToken; localStorage.setItem('weaid_myjobs', JSON.stringify(m)); } catch (e) {}
+      document.getElementById('manageLink').href = '/jobs?job=' + encodeURIComponent(d.jobId) + '&k=' + encodeURIComponent(d.manageToken);
+    }
     document.getElementById('formSection').style.display = 'none';
     document.getElementById('successCard').style.display = 'block';
   } catch (e) {

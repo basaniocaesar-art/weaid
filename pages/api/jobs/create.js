@@ -1,5 +1,6 @@
 import { insertJob } from "../../../lib/supabase.js";
 import { calculatePrice } from "../../../lib/pricing.js";
+import { jobToken } from "../../../lib/job-token.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -44,7 +45,7 @@ export default async function handler(req, res) {
       pricing_mode: pricingMode,
     });
 
-    return res.status(201).json({ jobId: job.id, fixedPrice, status: "open" });
+    return res.status(201).json({ jobId: job.id, fixedPrice, status: "open", manageToken: jobToken(job.id) });
   } catch (err) {
     console.error("[jobs/create]", err);
     return res.status(500).json({ error: err.message });
